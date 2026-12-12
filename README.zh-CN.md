@@ -4,7 +4,9 @@
 
 [English](README.md) · [隐私说明](PRIVACY.md) · [更新记录](CHANGELOG.md)
 
-> 当前版本：`0.1.3`，可加载的 Manifest V3 原型。已通过核心、页面集成及真实 Manifest 扩展测试，并在登录 X 的 Chrome 时间线验证计数和关系信息栏。已验证多次刷新首页，支持新的 `relationship_counts` 计数字段；真正缺失的字段仍显示未知。尚未发布到 Chrome Web Store。
+> 当前版本：`0.1.4`。新增多层作者定位，兼容新旧时间线及没有内部作者标记的页面；这些场景已通过自动化测试。用户 Chrome 中的新版本重新加载和登录实测仍待完成。
+
+> 项目状态：可加载的 Manifest V3 原型。已通过核心、页面集成及真实 Manifest 扩展测试，并在登录 X 的 Chrome 时间线验证计数和关系信息栏。已验证多次刷新首页，支持新的 `relationship_counts` 计数字段；真正缺失的字段仍显示未知。尚未发布到 Chrome Web Store。
 
 ## 功能
 
@@ -88,7 +90,7 @@ python3 tests/extension.py
 python3 package.py
 ```
 
-输出：`dist/xx-extension-0.1.3.zip`。解压后按安装说明加载；`dist` 不纳入 Git。
+输出：`dist/xx-extension-0.1.4.zip`。解压后按安装说明加载；`dist` 不纳入 Git。
 
 ## 项目结构
 

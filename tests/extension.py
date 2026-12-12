@@ -22,7 +22,11 @@ with TemporaryDirectory() as profile, sync_playwright() as p:
     page = context.new_page()
     page.on('console', lambda message: print(message.text) if message.type == 'error' else None)
     page.on('pageerror', lambda error: print(str(error)))
+    layouts = [html,
+        '<!doctype html><article><header><div><div id="post-author"><a href="/alice">Alice</a><a href="/alice">@alice</a></div><a href="/alice/status/123" id="post-time">Now</a></div></header></article><script>fetch("/i/api/graphql/test/HomeTimeline")</script>',
+        '<!doctype html><article><header><div><div><span><a href="/alice">Alice</a></span><span><a href="/alice">@alice</a></span></div><a href="/alice/status/123"><time>Now</time></a></div></header></article><script>fetch("/i/api/graphql/test/HomeTimeline")</script>']
     for refresh in range(3):
+        html = layouts[refresh]
         if refresh == 0:
             page.goto('https://x.com/home')
         else:

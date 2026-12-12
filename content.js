@@ -11,27 +11,57 @@
       render();
     });
   }
+  const postSelector = 'article, [data-testid="tweet"]';
+  const profileHandle = (link) => {
+    try {
+      const url = new URL(link.href, location.href);
+      return url.origin === location.origin && /^\/[a-zA-Z0-9_]{1,15}\/?$/.test(url.pathname)
+        ? url.pathname.replaceAll("/", "").toLowerCase() : null;
+    } catch { return null; }
+  };
+  function authorRegion(post) {
+    const owned = (node) => node.closest(postSelector) === post;
+    const explicit = [...post.querySelectorAll('[data-testid="User-Name"], [id$="-author"]')].find(owned);
+    // A timestamp permalink identifies the primary post, unlike body mentions,
+    // affiliate badges, avatars, and quoted-post profile links.
+    const permalink = [...post.querySelectorAll('a[href]')].find((a) => {
+      if (!owned(a) || !a.querySelector('time') && !a.id.endsWith('-time')) return false;
+      return /^\/[a-zA-Z0-9_]{1,15}\/status\/\d+\/?$/.test(new URL(a.href, location.href).pathname);
+    });
+    if (!permalink) return explicit || null;
+    const handle = new URL(permalink.href, location.href).pathname.split('/')[1].toLowerCase();
+    if (explicit && [...explicit.querySelectorAll('a[href]')].some(a => profileHandle(a) === handle)) return explicit;
+    // Search only the small header around the timestamp. Never walk the body.
+    let header = permalink.parentElement;
+    for (let depth = 0; header && header !== post && depth < 3; depth++, header = header.parentElement) {
+      const links = [...header.querySelectorAll('a[href]')].filter((a) => owned(a) && profileHandle(a) === handle && a.textContent.trim());
+      const display = links.find((a) => !a.textContent.trim().startsWith('@'));
+      const username = links.find((a) => a.textContent.trim().toLowerCase() === '@' + handle);
+      if (!display || !username) continue;
+      let region = display.parentElement;
+      while (region && region !== header && !region.contains(username)) region = region.parentElement;
+      if (region && region !== header) return region;
+    }
+    return null;
+  }
   function render() {
     const active =
       settings.enabled &&
       (settings.followers || settings.following || settings.relationship);
-    document.querySelectorAll('[data-testid="tweet"]').forEach((tweet) => {
-      const name = [
-        ...tweet.querySelectorAll('[data-testid="User-Name"]'),
-      ].find((node) => node.closest('[data-testid="tweet"]') === tweet);
-      if (!name) return;
+    document.querySelectorAll(postSelector).forEach((tweet) => {
+      const name = authorRegion(tweet);
+      if (!name) {
+        [...tweet.querySelectorAll('.xx-account-info')].filter(node => node.closest(postSelector) === tweet).forEach(node => node.remove());
+        return;
+      }
       let badge = [...tweet.querySelectorAll(".xx-account-info")].find(
-        (node) => node.closest('[data-testid="tweet"]') === tweet,
+        (node) => node.closest(postSelector) === tweet,
       );
       if (!active) {
         badge?.remove();
         return;
       }
-      const link = [...name.querySelectorAll("a[href]")].find((a) =>
-        /^\/[a-zA-Z0-9_]{1,15}\/?$/.test(
-          new URL(a.href, location.href).pathname,
-        ),
-      );
+      const link = [...name.querySelectorAll("a[href]")].find((a) => profileHandle(a));
       if (!link) {
         badge?.remove();
         return;
@@ -44,11 +74,12 @@
         badge.className = "xx-account-info";
       }
       badge.dataset.position = settings.position;
-      const host = settings.position === "inline" ? name : name.parentElement;
+      const anchor = name.matches('[data-testid="User-Name"]') ? name : name.parentElement;
+      const host = settings.position === "inline" ? name : anchor?.parentElement;
       if (!host) return;
       if (badge.parentElement !== host) {
         if (settings.position === "inline") host.append(badge);
-        else name.after(badge);
+        else anchor.after(badge);
       }
       const parts = XXI18n.parts(cache.get(handle), settings);
       const key = JSON.stringify([handle, parts, settings.position]);
@@ -96,6 +127,8 @@
   new MutationObserver(schedule).observe(document, {
     childList: true,
     subtree: true,
+    attributes: true,
+    attributeFilter: ["href", "id", "data-testid"],
   });
   setInterval(schedule, 30000);
 })();

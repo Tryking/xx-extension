@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4 — 2026-12-12
+
+- Restore account badges on X’s redesigned timeline without legacy test IDs.
+- Locate authors using multiple structural signals, with timestamp/permalink fallback; avoid body mentions and quoted authors.
+- Preserve support for the legacy layout.
+
 ## 0.1.3 — 2026-10-10
 
 - Preserve already received account data during long reading and scrolling sessions instead of replacing it with unknown after five minutes.

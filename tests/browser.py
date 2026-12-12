@@ -48,6 +48,24 @@ with sync_playwright() as p:
  page.wait_for_timeout(100);assert '999' not in page.locator('.xx-account-info').inner_text()
  page.evaluate("chrome.storage.local.set({settings:{enabled:false}})");page.wait_for_function("!document.querySelector('.xx-account-info')")
  page.evaluate("chrome.storage.local.set({settings:{enabled:true,position:'inline'}})");page.wait_for_selector('[data-testid="User-Name"] .xx-account-info')
+ # Redesigned and semantic-only headers, including unrelated mentions/quotes.
+ page.evaluate("chrome.storage.local.set({settings:{enabled:true,position:'below',language:'en'}})")
+ for marker in ['id="post-author"', '']:
+  page.goto(origin+'/options.html');page.wait_for_load_state('networkidle')
+  page.set_content(f'''<article><header><div><div><a href="/alice"><img alt="Alice"></a><div {marker}><span><a href="/alice">Alice</a><a href="/affiliate">Affiliate</a></span><span><a href="/alice">@alice</a></span></div></div><a href="/alice/status/123"><time>Now</time></a></div></header><p><a href="/bob">@bob</a></p><div role="link"><div id="quoted-author"><a href="/quoted">Quoted</a></div><a href="/quoted/status/456"><time>Earlier</time></a></div><article><header><div><div id="nested-author"><a href="/nested">Nested</a></div><a href="/nested/status/789"><time>Earlier</time></a></div></header></article></article>''')
+  page.evaluate("chrome.storage.local.set({settings:{enabled:true,position:'below',language:'en'}})")
+  for name in ['shared/model.js','shared/i18n.js','content.js']:page.add_script_tag(path=str(root/name))
+  emit([{'id':'1','handle':'alice','followers':12345,'following':8,'followsYou':True,'youFollow':True} ],2)
+  page.wait_for_function("[...document.querySelectorAll('.xx-account-info')].some(e=>e.textContent.includes('12.3K'))")
+  assert page.locator('article').first.locator(':scope > header .xx-account-info').count()==1
+  assert page.locator('#quoted-author .xx-account-info').count()==0
+  assert '12.3K' in page.locator('article').first.locator(':scope > header .xx-account-info').inner_text()
+  page.evaluate("chrome.storage.local.set({settings:{enabled:true,position:'inline',language:'en'}})")
+  page.wait_for_function("document.querySelector('header .xx-account-info')?.dataset.position==='inline'")
+  page.evaluate("chrome.storage.local.set({settings:{enabled:false}})")
+  page.wait_for_function("!document.querySelector('.xx-account-info')")
+  page.evaluate("chrome.storage.local.set({settings:{enabled:true,position:'below',language:'en'}})")
+  page.wait_for_selector('header .xx-account-info')
  assert len(errors)==0,errors
  browser.close()
  print('PASS: settings persistence, bilingual previews, dark mode, timeline updates, node reuse, account reset and toggles')

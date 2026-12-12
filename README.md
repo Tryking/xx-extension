@@ -4,7 +4,9 @@
 
 English · [简体中文](README.zh-CN.md) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
 
-Version **0.1.3** is a loadable Manifest V3 prototype. Core, page integration and actual extension-manifest tests pass. Counts and relationship badges have been verified in signed-in Chrome X timelines. Repeated home-timeline refreshes have been tested with X's current `relationship_counts` schema. Fields omitted by a response remain unknown. No Chrome Web Store release is available.
+Version **0.1.4** adds multi-signal author detection for redesigned and legacy X timelines, including a timestamp/permalink fallback. It passes automated tests for both layouts and headers without internal author markers. Reload and signed-in verification of this version in the user’s Chrome are still pending.
+
+XX is a loadable Manifest V3 prototype. Core, page integration and actual extension-manifest tests pass. Counts and relationship badges have been verified in signed-in Chrome X timelines. Repeated home-timeline refreshes have been tested with X's current `relationship_counts` schema. Fields omitted by a response remain unknown. No Chrome Web Store release is available.
 
 ## Features
 
@@ -66,7 +68,7 @@ Package the runtime files:
 python3 package.py
 ```
 
-Extract `dist/xx-extension-0.1.3.zip` before loading it in Chrome.
+Extract `dist/xx-extension-0.1.4.zip` before loading it in Chrome.
 
 ## Limitations
 
