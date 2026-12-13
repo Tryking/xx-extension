@@ -19,15 +19,19 @@
         ? url.pathname.replaceAll("/", "").toLowerCase() : null;
     } catch { return null; }
   };
-  function authorRegion(post) {
+  function postPermalink(post) {
+    // A timestamp identifies the primary post, unlike body links or avatars.
+    return [...post.querySelectorAll('a[href]')].find((link) => {
+      if (link.closest(postSelector) !== post) return false;
+      if (!link.querySelector("time") && !link.id.endsWith("-time")) return false;
+      const url = new URL(link.href, location.href);
+      return url.origin === location.origin &&
+        /^\/[a-zA-Z0-9_]{1,15}\/status\/\d+\/?$/.test(url.pathname);
+    });
+  }
+  function authorRegion(post, permalink) {
     const owned = (node) => node.closest(postSelector) === post;
     const explicit = [...post.querySelectorAll('[data-testid="User-Name"], [id$="-author"]')].find(owned);
-    // A timestamp permalink identifies the primary post, unlike body mentions,
-    // affiliate badges, avatars, and quoted-post profile links.
-    const permalink = [...post.querySelectorAll('a[href]')].find((a) => {
-      if (!owned(a) || !a.querySelector('time') && !a.id.endsWith('-time')) return false;
-      return /^\/[a-zA-Z0-9_]{1,15}\/status\/\d+\/?$/.test(new URL(a.href, location.href).pathname);
-    });
     if (!permalink) return explicit || null;
     const handle = new URL(permalink.href, location.href).pathname.split('/')[1].toLowerCase();
     if (explicit && [...explicit.querySelectorAll('a[href]')].some(a => profileHandle(a) === handle)) return explicit;
@@ -44,12 +48,31 @@
     }
     return null;
   }
+  function belowAnchor(post, name, permalink) {
+    let row = name;
+    if (permalink) {
+      // Find the wrapper shared by the author and timestamp without leaving
+      // the post. Adding a block inside a flex row still adds a flex item.
+      while (row !== post && !row.contains(permalink)) row = row.parentElement;
+      if (row === post) row = name;
+    }
+    for (; row !== post; row = row.parentElement) {
+      const parentStyle = getComputedStyle(row.parentElement);
+      if (
+        parentStyle.display === "block" ||
+        parentStyle.display === "flow-root" ||
+        (parentStyle.display.includes("flex") && parentStyle.flexDirection === "column")
+      ) return row;
+    }
+    return null;
+  }
   function render() {
     const active =
       settings.enabled &&
       (settings.followers || settings.following || settings.relationship);
     document.querySelectorAll(postSelector).forEach((tweet) => {
-      const name = authorRegion(tweet);
+      const permalink = postPermalink(tweet);
+      const name = authorRegion(tweet, permalink);
       if (!name) {
         [...tweet.querySelectorAll('.xx-account-info')].filter(node => node.closest(postSelector) === tweet).forEach(node => node.remove());
         return;
@@ -61,26 +84,22 @@
         badge?.remove();
         return;
       }
-      const link = [...name.querySelectorAll("a[href]")].find((a) => profileHandle(a));
-      if (!link) {
+      const handle = permalink
+        ? new URL(permalink.href).pathname.split("/")[1].toLowerCase()
+        : [...name.querySelectorAll("a[href]")].map(profileHandle).find(Boolean);
+      const inline = settings.position === "inline";
+      const anchor = inline ? name : belowAnchor(tweet, name, permalink);
+      if (!handle || !anchor) {
         badge?.remove();
         return;
       }
-      const handle = new URL(link.href, location.href).pathname
-        .replaceAll("/", "")
-        .toLowerCase();
       if (!badge) {
         badge = document.createElement("span");
         badge.className = "xx-account-info";
       }
       badge.dataset.position = settings.position;
-      const anchor = name.matches('[data-testid="User-Name"]') ? name : name.parentElement;
-      const host = settings.position === "inline" ? name : anchor?.parentElement;
-      if (!host) return;
-      if (badge.parentElement !== host) {
-        if (settings.position === "inline") host.append(badge);
-        else anchor.after(badge);
-      }
+      if (inline && badge.parentElement !== name) name.append(badge);
+      if (!inline && anchor.nextElementSibling !== badge) anchor.after(badge);
       const parts = XXI18n.parts(cache.get(handle), settings);
       const key = JSON.stringify([handle, parts, settings.position]);
       if (badge.dataset.render === key) return;

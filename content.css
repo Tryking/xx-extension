@@ -6,10 +6,13 @@
   color: rgb(113, 118, 123);
   pointer-events: auto;
   white-space: normal;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .xx-account-info[data-position="below"] {
   display: block;
-  margin: 2px 0 4px;
+  margin-block: 0 2px;
+  max-inline-size: 100%;
 }
 .xx-account-info[data-position="inline"] {
   display: inline;

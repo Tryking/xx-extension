@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5 — 2026-12-13
+
+- Place below-username account details on their own line between the post header and body.
+- Keep the timestamp and post actions in the original header row and let account details wrap in narrow timelines.
+
 ## 0.1.4 — 2026-12-12
 
 - Restore account badges on X’s redesigned timeline without legacy test IDs.
